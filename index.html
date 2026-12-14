@@ -48,23 +48,33 @@ header .meta{color:var(--mute);font-size:13px;text-align:right}
 .chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 11px;font-size:13px;color:var(--mute);cursor:pointer;min-height:36px}
 .chip.on{border-color:var(--ok);color:var(--ink);background:rgba(110,214,170,.08)}
 
+/* language */
+#top{position:absolute;top:env(safe-area-inset-top);left:0;right:0;z-index:6;max-width:980px;margin:0 auto;padding:6px 10px;display:flex;justify-content:flex-end;pointer-events:none}
+#top .lang{pointer-events:auto}
+.lang{display:flex;flex:none}
+.lang button{min-width:44px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--mute);font:500 13px/1 var(--mono);letter-spacing:.08em;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ok);text-decoration-thickness:2px;text-underline-offset:6px}
+.dtop{display:flex;justify-content:space-between;align-items:center;margin-right:-8px}
+#app .wrap{padding-top:calc(52px + env(safe-area-inset-top))}
+
 /* list */
 .grp{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:26px 0 6px}
-.row{display:grid;grid-template-columns:1fr 92px 108px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:56px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 108px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:56px}
 .row:hover{background:rgba(255,255,255,.02)}
-.row .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.row .nm{font-weight:500;overflow-wrap:anywhere;overflow:hidden;text-overflow:ellipsis}
 .row .sub{color:var(--dim);font-size:12px}
 .row .val{font:500 15px var(--mono);text-align:right;white-space:nowrap}
+.row .val.word{grid-column:2/4;white-space:normal;font:400 13px var(--body);color:var(--mute)}
 .row .val small{color:var(--dim);font-size:11px;display:block}
 .hi{color:var(--hi)} .lo{color:var(--lo)}
 .spark{width:92px;height:30px}
-@media (max-width:520px){.row{grid-template-columns:1fr 78px 92px}.spark{width:78px}}
+@media (max-width:520px){.row{grid-template-columns:minmax(0,1fr) 78px 92px}.spark{width:78px}}
 
 /* detail */
 #detail{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(16px);opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease}
 #detail.open{opacity:1;transform:none;pointer-events:auto}
 .back{background:none;border:0;color:var(--mute);padding:10px 0;cursor:pointer;min-height:44px;font-size:15px}
-.dh{margin:6px 0 4px;font:700 clamp(30px,7vw,46px)/1 var(--head);letter-spacing:-.02em}
+.dh{overflow-wrap:anywhere;margin:6px 0 4px;font:700 clamp(30px,7vw,46px)/1 var(--head);letter-spacing:-.02em}
 .dsub{color:var(--mute);margin-bottom:18px}
 .big{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:12px}
 .big div{font:500 13px var(--body);color:var(--dim)}
@@ -85,20 +95,21 @@ td:first-child{font-family:var(--body)}
 </style>
 </head>
 <body>
+<div id="top"></div>
 <div id="lock">
   <form id="lf" autocomplete="off">
-    <h1>Аналізи</h1>
-    <p>Дані зашифровані. Введіть пароль.</p>
-    <div class="field"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password"><button class="btn">Відкрити</button></div>
-    <label class="chk"><input type="checkbox" id="rem"> Запам'ятати на цьому пристрої</label>
+    <h1 data-t="title">Аналізи</h1>
+    <p data-t="locked"></p>
+    <div class="field"><input id="pw" type="password" data-ph="password" autocomplete="current-password"><button class="btn" data-t="open"></button></div>
+    <label class="chk"><input type="checkbox" id="rem"> <span data-t="remember"></span></label>
     <div class="err" id="err"></div>
   </form>
 </div>
 <div id="app" hidden>
   <div class="wrap">
-    <header><h1>Аналізи</h1><div class="meta" id="meta"></div></header>
+    <header><h1 data-t="title">Аналізи</h1><div class="meta" id="meta"></div></header>
     <div class="tools">
-      <input class="search" id="q" placeholder="Пошук показника" type="search">
+      <input class="search" id="q" data-ph="search" type="search">
       <div class="chips" id="chips"></div>
     </div>
     <div id="list"></div>
@@ -110,7 +121,68 @@ td:first-child{font-family:var(--body)}
 const $ = s => document.querySelector(s);
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const KEY_STORE = 'labs.key';
-const GROUP_UA = { 'All': 'Усі', 'Out of range': 'Поза нормою', Thyroid: 'Щитоподібна', CBC: 'Загальний аналіз крові', Liver: 'Печінка', Kidney: 'Нирки', Lipids: 'Ліпіди', Metabolic: 'Обмін речовин', Iron: 'Залізо', Vitamins: 'Вітаміни', 'Bone/Calcium': 'Кальцій, кістки', Inflammation: 'Запалення', Muscle: 'М\'язи', Pancreas: 'Підшлункова', Coagulation: 'Згортання', Hormones: 'Гормони', Infections: 'Інфекції', Genetics: 'Генетика', Urine: 'Сеча', Stool: 'Кал', Other: 'Інше' };
+
+/* ---------- language ---------- */
+const STRINGS = {
+  uk: {
+    title: 'Аналізи', langLabel: 'Мова', locked: 'Дані зашифровані. Введіть пароль.', password: 'Пароль', open: 'Відкрити',
+    remember: 'Запам’ятати на цьому пристрої', decrypting: 'Розшифровую…', wrong: 'Невірний пароль.', noData: 'Дані ще не опубліковані.',
+    lab: 'Сінево', visits: ['{n} візит', '{n} візити', '{n} візитів'], times: ['{n} раз', '{n} рази', '{n} разів'],
+    search: 'Пошук показника', empty: 'Нічого не знайдено.', back: 'Усі показники', latest: 'Останнє', ref: 'Норма', range: 'Діапазон',
+    band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
+    groups: { All: 'Усі', 'Out of range': 'Поза нормою', Thyroid: 'Щитоподібна', CBC: 'Загальний аналіз крові', Liver: 'Печінка', Kidney: 'Нирки', Lipids: 'Ліпіди', Metabolic: 'Обмін речовин', Iron: 'Залізо', Vitamins: 'Вітаміни', 'Bone/Calcium': 'Кальцій, кістки', Inflammation: 'Запалення', Muscle: 'М’язи', Pancreas: 'Підшлункова', Coagulation: 'Згортання', Hormones: 'Гормони', Infections: 'Інфекції', Genetics: 'Генетика', Urine: 'Сеча', Stool: 'Кал', Other: 'Інше' },
+  },
+  en: {
+    title: 'Labs', langLabel: 'Language', locked: 'The data is encrypted. Enter the password.', password: 'Password', open: 'Open',
+    remember: 'Remember on this device', decrypting: 'Decrypting…', wrong: 'Wrong password.', noData: 'No data published yet.',
+    lab: 'Synevo', visits: ['{n} visit', '{n} visits'], times: ['{n} time', '{n} times'],
+    search: 'Search tests', empty: 'Nothing found.', back: 'All tests', latest: 'Latest', ref: 'Reference', range: 'Range seen',
+    band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
+    groups: { CBC: 'Blood count', 'Bone/Calcium': 'Bone, calcium' },
+  },
+};
+const LANG_STORE = 'labs.lang';
+const browserLang = () => (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).some(x => /^uk\b/i.test(x)) ? 'uk' : 'en';
+let lang = STRINGS[localStorage.getItem(LANG_STORE)] ? localStorage.getItem(LANG_STORE) : browserLang();
+let errKey = '';
+
+function tr(key, n) {
+  let s = STRINGS[lang][key];
+  if (Array.isArray(s)) {
+    const d = n % 10, dd = n % 100;
+    s = lang === 'en' ? s[n === 1 ? 0 : 1] : s[d === 1 && dd !== 11 ? 0 : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 1 : 2];
+  }
+  return s.replace('{n}', n);
+}
+const groupName = g => STRINGS[lang].groups[g] || g;
+const testName = t => lang === 'uk' ? t.name_uk : t.name;
+const otherName = t => lang === 'uk' ? t.name : t.name_uk;
+const unit = t => (lang === 'uk' ? t.unit_uk : t.unit) || '';
+const loc = (p, f) => lang === 'en' && p[f + '_en'] || p[f];
+
+const langSwitch = () => `<div class="lang" role="group" aria-label="${tr('langLabel')}">${[['uk', 'UA'], ['en', 'EN']].map(([c, l]) =>
+  `<button type="button" data-lang="${c}" aria-pressed="${c === lang}">${l}</button>`).join('')}</div>`;
+
+function renderChrome() {
+  document.documentElement.lang = lang;
+  document.title = tr('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = tr(el.dataset.ph); });
+  $('#top').innerHTML = langSwitch();
+  if ($('#err')) $('#err').textContent = errKey && tr(errKey);
+}
+const setErr = k => { errKey = k; $('#err').textContent = tr(k); };
+
+document.addEventListener('click', e => {
+  const code = e.target.closest('[data-lang]')?.dataset.lang;
+  if (!code || code === lang) return;
+  lang = code; localStorage.setItem(LANG_STORE, code);
+  renderChrome();
+  if (!DATA) return;
+  const y = $('#detail').scrollTop;
+  renderApp(); route(); $('#detail').scrollTop = y;
+});
+
 
 async function deriveKey(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -124,7 +196,8 @@ async function decrypt(key, enc) {
 
 let ENC;
 async function boot() {
-  ENC = await (await fetch('data.enc.json', { cache: 'no-cache' })).json();
+  renderChrome();
+  try { ENC = await (await fetch('data.enc.json', { cache: 'no-cache' })).json(); } catch { return setErr('noData'); }
   const saved = localStorage.getItem(KEY_STORE);
   if (saved) {
     try {
@@ -136,7 +209,8 @@ async function boot() {
 }
 $('#lf').addEventListener('submit', async e => {
   e.preventDefault();
-  $('#err').textContent = 'Розшифровую…';
+  if (!ENC) return setErr('noData');
+  setErr('decrypting');
   try {
     const key = await deriveKey($('#pw').value, b64(ENC.salt), ENC.iter);
     const data = await decrypt(key, ENC);
@@ -145,31 +219,34 @@ $('#lf').addEventListener('submit', async e => {
       localStorage.setItem(KEY_STORE, btoa(String.fromCharCode(...raw)));
     }
     start(data);
-  } catch { $('#err').textContent = 'Невірний пароль.'; }
+  } catch { setErr('wrong'); }
 });
 
 /* ---------- app ---------- */
 let DATA, filter = 'All', query = '';
-const fmtD = d => new Date(d + 'T00:00:00').toLocaleDateString('uk-UA', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtD = d => new Date(d + 'T00:00:00').toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const num = p => typeof p.v === 'number';
 const status = p => !num(p) ? '' : (p.hi != null && p.v > p.hi) ? 'hi' : (p.lo != null && p.v < p.lo) ? 'lo' : '';
-const refStr = p => p.lo != null && p.hi != null ? `${p.lo}–${p.hi}` : p.hi != null ? `≤ ${p.hi}` : p.lo != null ? `≥ ${p.lo}` : (p.rt || '—');
-const fmtV = p => num(p) ? String(+p.v.toPrecision(6)) : p.t;
+const refStr = p => p.lo != null && p.hi != null ? `${p.lo}–${p.hi}` : p.hi != null ? `≤ ${p.hi}` : p.lo != null ? `≥ ${p.lo}` : (loc(p, 'rt') || '—');
+const fmtV = p => num(p) ? String(+p.v.toPrecision(6)) : loc(p, 't');
 
 function start(data) {
   DATA = data;
-  DATA.tests.forEach(t => { t.ua = (t.alias || t.name).replace(/^Аналіз крові: /, ''); }); DATA.tests.forEach(t => t.points.sort((a, b) => a.d.localeCompare(b.d)));
+  DATA.tests.forEach(t => t.points.sort((a, b) => a.d.localeCompare(b.d)));
   $('#lock').remove(); $('#app').hidden = false;
-  const dates = [...new Set(DATA.tests.flatMap(t => t.points.map(p => p.d)))].sort();
-  $('#meta').innerHTML = `Сінево · ${dates.length} візитів<br>${fmtD(dates[0])} — ${fmtD(dates.at(-1))}`;
-  const groups = ['All', 'Out of range', ...new Set(DATA.tests.map(t => t.group))];
-  const GL = g => GROUP_UA[g] || g;
-  $('#chips').innerHTML = groups.map(g => `<button class="chip${g === filter ? ' on' : ''}" data-g="${g}">${GL(g)}</button>`).join('');
+  renderApp();
   $('#chips').onclick = e => { const g = e.target.dataset.g; if (!g) return; filter = g;
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.g === g)); renderList(); };
   $('#q').oninput = e => { query = e.target.value.trim().toLowerCase(); renderList(); };
-  renderList();
   window.addEventListener('hashchange', route); route();
+}
+
+function renderApp() {
+  const dates = [...new Set(DATA.tests.flatMap(t => t.points.map(p => p.d)))].sort();
+  $('#meta').innerHTML = `${tr('lab')} · ${tr('visits', dates.length)}<br>${fmtD(dates[0])} — ${fmtD(dates.at(-1))}`;
+  const groups = ['All', 'Out of range', ...new Set(DATA.tests.map(t => t.group))];
+  $('#chips').innerHTML = groups.map(g => `<button class="chip${g === filter ? ' on' : ''}" data-g="${g}">${groupName(g)}</button>`).join('');
+  renderList();
 }
 
 function renderList() {
@@ -177,19 +254,19 @@ function renderList() {
     const last = t.points.at(-1);
     if (filter === 'Out of range' && !status(last)) return false;
     if (filter !== 'All' && filter !== 'Out of range' && t.group !== filter) return false;
-    if (query && !(t.ua + ' ' + t.name + ' ' + t.key).toLowerCase().includes(query)) return false;
+    if (query && !(t.name_uk + ' ' + t.name + ' ' + t.key).toLowerCase().includes(query)) return false;
     return true;
   });
   let html = '', g = null;
   for (const t of tests) {
-    if (t.group !== g) { g = t.group; html += `<div class="grp">${GROUP_UA[g] || g}</div>`; }
+    if (t.group !== g) { g = t.group; html += `<div class="grp">${groupName(g)}</div>`; }
     const last = t.points.at(-1), st = status(last);
     html += `<div class="row fade" data-k="${t.key}">
-      <div><div class="nm">${t.ua}</div><div class="sub">${t.points.length} разів · ${fmtD(last.d)}</div></div>
-      ${spark(t)}
-      <div class="val ${st}">${fmtV(last)}<small>${t.unit || ''}</small></div></div>`;
+      <div><div class="nm">${testName(t)}</div><div class="sub">${tr('times', t.points.length)} · ${fmtD(last.d)}</div></div>
+      ${num(last) ? spark(t) : ''}
+      <div class="val ${num(last) ? st : 'word'}">${fmtV(last)}<small>${unit(t)}</small></div></div>`;
   }
-  $('#list').innerHTML = html || '<p class="txt">Нічого не знайдено.</p>';
+  $('#list').innerHTML = html || `<p class="txt">${tr('empty')}</p>`;
   $('#list').onclick = e => { const r = e.target.closest('.row'); if (r) location.hash = r.dataset.k; };
 }
 
@@ -215,18 +292,18 @@ function openDetail(t) {
   const mn = nums.length ? Math.min(...nums.map(p => p.v)) : null, mx = nums.length ? Math.max(...nums.map(p => p.v)) : null;
   const rows = [...t.points].reverse().map(p => `<tr><td>${fmtD(p.d)}</td><td class="${status(p)}">${fmtV(p)}</td><td>${refStr(p)}</td></tr>`).join('');
   $('#dw').innerHTML = `
-    <button class="back" onclick="location.hash=''">← Усі показники</button>
-    <div class="dh">${t.ua}</div>
-    <div class="dsub">${GROUP_UA[t.group] || t.group}${t.unit ? ' · ' + t.unit : ''} · ${t.name}</div>
+    <div class="dtop"><button class="back" onclick="location.hash=''">← ${tr('back')}</button>${langSwitch()}</div>
+    <div class="dh">${testName(t)}</div>
+    <div class="dsub">${[groupName(t.group), unit(t), otherName(t)].filter(Boolean).join(' · ')}</div>
     <div class="big">
-      <div>Останнє<b class="${status(last)}">${fmtV(last)}</b></div>
-      <div>Норма<b>${refStr(last)}</b></div>
-      ${nums.length > 1 ? `<div>Діапазон<b>${mn}–${mx}</b></div>` : ''}
+      <div>${tr('latest')}<b class="${status(last)}">${fmtV(last)}</b></div>
+      <div>${tr('ref')}<b>${refStr(last)}</b></div>
+      ${nums.length > 1 ? `<div>${tr('range')}<b>${mn}–${mx}</b></div>` : ''}
     </div>
     ${nums.length ? `<div class="chart" id="ch"></div>
-    <div class="legend"><span><i style="background:var(--band);border:1px solid var(--bandline)"></i>норма на момент аналізу</span>
-      <span><i style="background:var(--hi)"></i>вище норми</span><span><i style="background:var(--lo)"></i>нижче норми</span></div>` : ''}
-    <table><thead><tr><th>Дата</th><th>Результат</th><th>Норма</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <div class="legend"><span><i style="background:var(--band);border:1px solid var(--bandline)"></i>${tr('band')}</span>
+      <span><i style="background:var(--hi)"></i>${tr('above')}</span><span><i style="background:var(--lo)"></i>${tr('below')}</span></div>` : ''}
+    <table><thead><tr><th>${tr('date')}</th><th>${tr('value')}</th><th>${tr('ref')}</th></tr></thead><tbody>${rows}</tbody></table>`;
   $('#detail').classList.add('open'); $('#detail').scrollTop = 0; document.body.style.overflow = 'hidden';
   if (nums.length) chart($('#ch'), t);
 }
@@ -280,7 +357,7 @@ function chart(el, t) {
     let bi = 0; xs.forEach((v, i) => { if (Math.abs(X(v) - x) < Math.abs(X(xs[bi]) - x)) bi = i; });
     const p = ps[bi], px = X(xs[bi]) / k, py = Y(p.v) / k * (r.height / (H / k));
     cur.setAttribute('x1', X(xs[bi])); cur.setAttribute('x2', X(xs[bi])); cur.setAttribute('opacity', 1);
-    tip.innerHTML = `${fmtD(p.d)}<br><b class="${status(p)}">${fmtV(p)}</b> ${t.unit || ''}<br><span class="txt">норма ${refStr(p)}</span>`;
+    tip.innerHTML = `${fmtD(p.d)}<br><b class="${status(p)}">${fmtV(p)}</b> ${unit(t)}<br><span class="txt">${tr('ref').toLowerCase()} ${refStr(p)}</span>`;
     tip.style.left = Math.min(Math.max(px, 70), r.width - 70) + 'px'; tip.style.top = (Y(p.v) * r.height / H) + 'px'; tip.style.opacity = 1;
   };
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
