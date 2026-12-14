@@ -134,6 +134,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-weight:500;color:var(--dim);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
 td{padding:10px 6px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px}
 td:first-child{font-family:var(--body)}
+.lab{color:var(--dim);font-size:11px;white-space:nowrap}
 .txt{color:var(--mute);font-family:var(--body)}
 .fade{animation:fade .35s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -176,9 +177,10 @@ const STRINGS = {
     search: 'Пошук показника', empty: 'Нічого не знайдено.', back: 'Усі показники', latest: 'Останнє', ref: 'Норма', range: 'Діапазон',
     info: 'Що показує цей аналіз', infoNote: 'Загальна довідка, не діагноз.',
     band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
+    labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     code: 'код', orderBy: 'Код для замовлення', packages: 'Пакети', singles: 'Окремі аналізи', lastTaken: 'востаннє {n}',
     results: ['{n} показник', '{n} показники', '{n} показників'],
-    codesNote: 'Коди Сінево для аналізів, які ви вже здавали. Назвіть код у лабораторії або введіть у пошуку на сайті Сінево. Пакет замінює окремі коди, які до нього входять. Звірено з каталогом: {n}',
+    codesNote: 'Коди Сінево для аналізів, які ви вже здавали, і пакетів із ними. Назвіть код у лабораторії або введіть у пошуку на сайті Сінево. Пакет замінює окремі коди, які до нього входять. Звірено з каталогом: {n}',
     groups: { All: 'Усі', 'Out of range': 'Поза нормою', Codes: 'Коди Сінево', Thyroid: 'Щитоподібна', CBC: 'Загальний аналіз крові', Liver: 'Печінка', Kidney: 'Нирки', Lipids: 'Ліпіди', Metabolic: 'Обмін речовин', Iron: 'Залізо', Vitamins: 'Вітаміни', 'Bone/Calcium': 'Кальцій, кістки', Inflammation: 'Запалення', Muscle: 'М’язи', Pancreas: 'Підшлункова', Coagulation: 'Згортання', Hormones: 'Гормони', Infections: 'Інфекції', Genetics: 'Генетика', Urine: 'Сеча', Stool: 'Кал', Other: 'Інше' },
   },
   en: {
@@ -188,9 +190,10 @@ const STRINGS = {
     search: 'Search tests', empty: 'Nothing found.', back: 'All tests', latest: 'Latest', ref: 'Reference', range: 'Range seen',
     info: 'What this test shows', infoNote: 'General information, not a diagnosis.',
     band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
+    labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     code: 'code', orderBy: 'Order code', packages: 'Packages', singles: 'Single tests', lastTaken: 'last {n}',
     results: ['{n} result', '{n} results'],
-    codesNote: 'Synevo codes for tests you have taken before. Give the code at the lab or search for it on the Synevo site. A package replaces the single codes it includes. Checked against the catalogue: {n}',
+    codesNote: 'Synevo codes for tests you have taken before and packages that include them. Give the code at the lab or search for it on the Synevo site. A package replaces the single codes it includes. Checked against the catalogue: {n}',
     groups: { Codes: 'Synevo codes', CBC: 'Blood count', 'Bone/Calcium': 'Bone, calcium' },
   },
 };
@@ -224,6 +227,8 @@ document.addEventListener('click', e => {
   document.querySelectorAll(`[data-box="${k}"]`).forEach(b => { b.hidden = !on; });
   document.querySelectorAll(`[data-info="${k}"]`).forEach(b => b.setAttribute('aria-expanded', on));
 });
+// Points from a lab other than the main one carry its key.
+const labName = p => p.lab ? DATA.labs[p.lab][lang === 'uk' ? 0 : 1] : '';
 const loc = (p, f) => lang === 'en' && p[f + '_en'] || p[f];
 
 const THEME_STORE = 'labs.theme';
@@ -332,7 +337,7 @@ function start(data) {
 
 function renderApp() {
   const dates = [...new Set(DATA.tests.flatMap(t => t.points.map(p => p.d)))].sort();
-  $('#meta').innerHTML = `${tr('lab')} · ${tr('visits', dates.length)}<br>${fmtD(dates[0])} — ${fmtD(dates.at(-1))}`;
+  $('#meta').innerHTML = `${[tr('lab'), ...Object.values(DATA.labs).map(l => l[lang === 'uk' ? 0 : 1])].join(', ')} · ${tr('visits', dates.length)}<br>${fmtD(dates[0])} — ${fmtD(dates.at(-1))}`;
   const groups = ['All', 'Out of range', 'Codes', ...new Set(DATA.tests.map(t => t.group))];
   $('#chips').innerHTML = groups.map(g => `<button class="chip${g === filter ? ' on' : ''}" data-g="${g}">${groupName(g)}</button>`).join('');
   renderList();
@@ -402,7 +407,7 @@ const orderBox = t => {
 function openDetail(t) {
   const last = t.points.at(-1), nums = t.points.filter(num);
   const mn = nums.length ? Math.min(...nums.map(p => p.v)) : null, mx = nums.length ? Math.max(...nums.map(p => p.v)) : null;
-  const rows = [...t.points].reverse().map(p => `<tr><td>${fmtD(p.d)}</td><td class="${status(p)}">${fmtV(p)}</td><td>${refStr(p)}</td></tr>`).join('');
+  const rows = [...t.points].reverse().map(p => `<tr><td>${fmtD(p.d)}${p.lab ? ` <small class="lab">${labName(p)}</small>` : ''}</td><td class="${status(p)}">${fmtV(p)}</td><td>${refStr(p)}</td></tr>`).join('');
   $('#dw').innerHTML = `
     <div class="dtop"><button class="back" onclick="location.hash=''">← ${tr('back')}</button>${switches()}</div>
     <div class="dh">${testName(t)}${infoBtn(t)}</div>
@@ -416,7 +421,7 @@ function openDetail(t) {
     ${nums.length ? `<div class="chart" id="ch"></div>
     <div class="legend"><span><i style="background:var(--band);border:1px solid var(--bandline)"></i>${tr('band')}</span>
       <span><i style="background:var(--hi)"></i>${tr('above')}</span><span><i style="background:var(--lo)"></i>${tr('below')}</span></div>` : ''}
-    <table><thead><tr><th>${tr('date')}</th><th>${tr('value')}</th><th>${tr('ref')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <table><thead><tr><th>${tr('date')}</th><th>${tr('value')}</th><th>${tr('ref')}</th></tr></thead><tbody>${rows}</tbody></table>${t.points.some(p => p.lab) && t.points.some(p => !p.lab) ? `<p class="note">${tr('labsNote')}</p>` : ''}
     ${orderBox(t)}`;
   $('#detail').classList.add('open'); $('#detail').scrollTop = 0; document.body.style.overflow = 'hidden';
   if (nums.length) chart($('#ch'), t);
@@ -471,7 +476,7 @@ function chart(el, t) {
     let bi = 0; xs.forEach((v, i) => { if (Math.abs(X(v) - x) < Math.abs(X(xs[bi]) - x)) bi = i; });
     const p = ps[bi], px = X(xs[bi]) / k, py = Y(p.v) / k * (r.height / (H / k));
     cur.setAttribute('x1', X(xs[bi])); cur.setAttribute('x2', X(xs[bi])); cur.setAttribute('opacity', 1);
-    tip.innerHTML = `${fmtD(p.d)}<br><b class="${status(p)}">${fmtV(p)}</b> ${unit(t)}<br><span class="txt">${tr('ref').toLowerCase()} ${refStr(p)}</span>`;
+    tip.innerHTML = `${fmtD(p.d)}${p.lab ? ' · ' + labName(p) : ''}<br><b class="${status(p)}">${fmtV(p)}</b> ${unit(t)}<br><span class="txt">${tr('ref').toLowerCase()} ${refStr(p)}</span>`;
     tip.style.left = Math.min(Math.max(px, 70), r.width - 70) + 'px'; tip.style.top = (Y(p.v) * r.height / H) + 'px'; tip.style.opacity = 1;
   };
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
