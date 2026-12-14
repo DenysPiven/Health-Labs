@@ -48,6 +48,16 @@ header .meta{color:var(--mute);font-size:13px;text-align:right}
 .chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 11px;font-size:13px;color:var(--mute);cursor:pointer;min-height:36px}
 .chip.on{border-color:var(--ok);color:var(--ink);background:rgba(110,214,170,.08)}
 
+/* info */
+.ib{width:40px;height:40px;margin:-12px -8px -12px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer}
+.ib span{display:grid;place-items:center;width:18px;height:18px;margin:auto;border:1px solid var(--dim);border-radius:50%;color:var(--mute);font:500 11px/1 var(--mono);letter-spacing:0}
+.ib:hover span,.ib[aria-expanded=true] span{border-color:var(--ok);color:var(--ok)}
+.dh .ib span{width:24px;height:24px;font-size:14px}
+.info{color:var(--ink);font-size:14px;line-height:1.5;border-left:2px solid var(--ok);padding:2px 0 2px 12px;max-width:62ch}
+.info small{color:var(--dim);font-size:12px;display:block;margin-top:4px}
+.row .info{grid-column:1/-1;cursor:auto}
+.dsub+.info{margin:-6px 0 20px}
+
 /* language */
 #top{position:absolute;top:env(safe-area-inset-top);left:0;right:0;z-index:6;max-width:980px;margin:0 auto;padding:6px 10px;display:flex;justify-content:flex-end;pointer-events:none}
 #top .lang{pointer-events:auto}
@@ -129,6 +139,7 @@ const STRINGS = {
     remember: 'Запам’ятати на цьому пристрої', decrypting: 'Розшифровую…', wrong: 'Невірний пароль.', noData: 'Дані ще не опубліковані.',
     lab: 'Сінево', visits: ['{n} візит', '{n} візити', '{n} візитів'], times: ['{n} раз', '{n} рази', '{n} разів'],
     search: 'Пошук показника', empty: 'Нічого не знайдено.', back: 'Усі показники', latest: 'Останнє', ref: 'Норма', range: 'Діапазон',
+    info: 'Що показує цей аналіз', infoNote: 'Загальна довідка, не діагноз.',
     band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
     groups: { All: 'Усі', 'Out of range': 'Поза нормою', Thyroid: 'Щитоподібна', CBC: 'Загальний аналіз крові', Liver: 'Печінка', Kidney: 'Нирки', Lipids: 'Ліпіди', Metabolic: 'Обмін речовин', Iron: 'Залізо', Vitamins: 'Вітаміни', 'Bone/Calcium': 'Кальцій, кістки', Inflammation: 'Запалення', Muscle: 'М’язи', Pancreas: 'Підшлункова', Coagulation: 'Згортання', Hormones: 'Гормони', Infections: 'Інфекції', Genetics: 'Генетика', Urine: 'Сеча', Stool: 'Кал', Other: 'Інше' },
   },
@@ -137,6 +148,7 @@ const STRINGS = {
     remember: 'Remember on this device', decrypting: 'Decrypting…', wrong: 'Wrong password.', noData: 'No data published yet.',
     lab: 'Synevo', visits: ['{n} visit', '{n} visits'], times: ['{n} time', '{n} times'],
     search: 'Search tests', empty: 'Nothing found.', back: 'All tests', latest: 'Latest', ref: 'Reference', range: 'Range seen',
+    info: 'What this test shows', infoNote: 'General information, not a diagnosis.',
     band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
     groups: { CBC: 'Blood count', 'Bone/Calcium': 'Bone, calcium' },
   },
@@ -158,6 +170,19 @@ const groupName = g => STRINGS[lang].groups[g] || g;
 const testName = t => lang === 'uk' ? t.name_uk : t.name;
 const otherName = t => lang === 'uk' ? t.name : t.name_uk;
 const unit = t => (lang === 'uk' ? t.unit_uk : t.unit) || '';
+const infoText = t => lang === 'uk' ? t.info_uk : t.info;
+// Kept across re-renders so a language switch does not close an open note.
+const openInfo = new Set();
+const infoBtn = t => !infoText(t) ? '' : `<button type="button" class="ib" data-info="${t.key}" aria-label="${tr('info')}" title="${tr('info')}" aria-expanded="${openInfo.has(t.key)}"><span>i</span></button>`;
+const infoBox = t => !infoText(t) ? '' : `<div class="info" data-box="${t.key}"${openInfo.has(t.key) ? '' : ' hidden'}>${infoText(t)} <small>${tr('infoNote')}</small></div>`;
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-info]')?.dataset.info;
+  if (!k) return;
+  const on = !openInfo.has(k);
+  openInfo[on ? 'add' : 'delete'](k);
+  document.querySelectorAll(`[data-box="${k}"]`).forEach(b => { b.hidden = !on; });
+  document.querySelectorAll(`[data-info="${k}"]`).forEach(b => b.setAttribute('aria-expanded', on));
+});
 const loc = (p, f) => lang === 'en' && p[f + '_en'] || p[f];
 
 const langSwitch = () => `<div class="lang" role="group" aria-label="${tr('langLabel')}">${[['uk', 'UA'], ['en', 'EN']].map(([c, l]) =>
@@ -262,12 +287,12 @@ function renderList() {
     if (t.group !== g) { g = t.group; html += `<div class="grp">${groupName(g)}</div>`; }
     const last = t.points.at(-1), st = status(last);
     html += `<div class="row fade" data-k="${t.key}">
-      <div><div class="nm">${testName(t)}</div><div class="sub">${tr('times', t.points.length)} · ${fmtD(last.d)}</div></div>
+      <div><div class="nm">${testName(t)}${infoBtn(t)}</div><div class="sub">${tr('times', t.points.length)} · ${fmtD(last.d)}</div></div>
       ${num(last) ? spark(t) : ''}
-      <div class="val ${num(last) ? st : 'word'}">${fmtV(last)}<small>${unit(t)}</small></div></div>`;
+      <div class="val ${num(last) ? st : 'word'}">${fmtV(last)}<small>${unit(t)}</small></div>${infoBox(t)}</div>`;
   }
   $('#list').innerHTML = html || `<p class="txt">${tr('empty')}</p>`;
-  $('#list').onclick = e => { const r = e.target.closest('.row'); if (r) location.hash = r.dataset.k; };
+  $('#list').onclick = e => { if (e.target.closest('.ib, .info')) return; const r = e.target.closest('.row'); if (r) location.hash = r.dataset.k; };
 }
 
 function spark(t) {
@@ -293,8 +318,9 @@ function openDetail(t) {
   const rows = [...t.points].reverse().map(p => `<tr><td>${fmtD(p.d)}</td><td class="${status(p)}">${fmtV(p)}</td><td>${refStr(p)}</td></tr>`).join('');
   $('#dw').innerHTML = `
     <div class="dtop"><button class="back" onclick="location.hash=''">← ${tr('back')}</button>${langSwitch()}</div>
-    <div class="dh">${testName(t)}</div>
+    <div class="dh">${testName(t)}${infoBtn(t)}</div>
     <div class="dsub">${[groupName(t.group), unit(t), otherName(t)].filter(Boolean).join(' · ')}</div>
+    ${infoBox(t)}
     <div class="big">
       <div>${tr('latest')}<b class="${status(last)}">${fmtV(last)}</b></div>
       <div>${tr('ref')}<b>${refStr(last)}</b></div>
