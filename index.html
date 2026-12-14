@@ -35,6 +35,7 @@ button,input{font:inherit;color:inherit}
 .btn{background:var(--ok);color:#06110d;border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;min-height:48px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
 .err{color:var(--hi);min-height:22px;margin-top:10px;font-size:14px}
+.err.ok{color:var(--ok)}
 
 /* header */
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 0 22px}
@@ -196,7 +197,7 @@ function renderChrome() {
   $('#top').innerHTML = langSwitch();
   if ($('#err')) $('#err').textContent = errKey && tr(errKey);
 }
-const setErr = k => { errKey = k; $('#err').textContent = tr(k); };
+const setErr = k => { errKey = k; $('#err').classList.toggle('ok', k === 'decrypting'); $('#err').textContent = tr(k); };
 
 document.addEventListener('click', e => {
   const code = e.target.closest('[data-lang]')?.dataset.lang;
