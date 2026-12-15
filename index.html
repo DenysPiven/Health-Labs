@@ -61,6 +61,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--st);bac
 .field input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;outline:none}
 .field input:focus{border-color:var(--ok)}
 .btn{background:var(--ok);color:var(--onok);border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;min-height:48px}
+.demob{display:block;margin-top:22px;padding:10px 0;min-height:44px;background:none;border:0;color:var(--ok);font:500 15px var(--body);cursor:pointer}
+.demob:hover{text-decoration:underline}
+.demotag{pointer-events:none;align-self:center;margin-left:10px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border:1px solid currentColor;border-radius:6px;padding:3px 6px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
 .err{color:var(--hi);min-height:22px;margin-top:10px;font-size:14px}
 .err.ok{color:var(--ok)}
@@ -207,6 +210,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
     <div class="field"><input id="pw" type="password" data-ph="password" autocomplete="current-password"><button class="btn" data-t="open"></button></div>
     <label class="chk"><input type="checkbox" id="rem" checked> <span data-t="remember"></span></label>
     <div class="err" id="err"></div>
+    <button type="button" class="demob" id="demo" data-t="demo"></button>
   </form>
 </div>
 <div id="app" hidden>
@@ -241,7 +245,7 @@ const STRINGS = {
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати', cmpLink: 'Порівняти дати →',
-    tLabs: 'Аналізи', owner: 'Контакти', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
+    demo: 'Подивитись демо →', demoTag: 'демо', tLabs: 'Аналізи', owner: 'Контакти', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
     vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
@@ -264,7 +268,7 @@ const STRINGS = {
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates', cmpLink: 'Compare dates →',
-    tLabs: 'Lab tests', owner: 'Contacts', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
+    demo: 'View the demo →', demoTag: 'demo', tLabs: 'Lab tests', owner: 'Contacts', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
     vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
@@ -373,6 +377,8 @@ async function decrypt(key, enc) {
 let ENC;
 async function boot() {
   renderChrome();
+  // The demo survives tab changes and reloads within this browser tab.
+  if (location.hash === '#demo' || sessionStorage.getItem('labs.demo')) return startDemo();
   try { ENC = await (await fetch('data.enc.json', { cache: 'no-cache' })).json(); } catch { return setErr('noData'); }
   const saved = localStorage.getItem(KEY_STORE);
   if (saved) {
@@ -383,6 +389,10 @@ async function boot() {
   }
   $('#pw').focus();
 }
+async function startDemo() {
+  try { start(await (await fetch('demo.json', { cache: 'no-cache' })).json()); sessionStorage.setItem('labs.demo', '1'); } catch { setErr('noData'); }
+}
+$('#demo').onclick = () => { history.replaceState(null, '', '#demo'); startDemo(); };
 $('#lf').addEventListener('submit', async e => {
   e.preventDefault();
   if (!ENC) return setErr('noData');
@@ -451,6 +461,7 @@ function start(data) {
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.g === g)); renderList(); };
   $('#q').oninput = e => { query = e.target.value.trim().toLowerCase(); renderList(); };
   $('#top').classList.add('app'); $('#tabs').hidden = false;
+  if (data.demo) $('#top .home').insertAdjacentHTML('afterend', `<span class="demotag" data-t="demoTag">${tr('demoTag')}</span>`);
   $('#top .home').onclick = e => { e.preventDefault(); if (location.hash.length > 1) location.hash = ''; else window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('#tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go; };
   window.addEventListener('hashchange', route); route();
@@ -627,7 +638,7 @@ function doctorText() {
   const age = now.getFullYear() - by - (now.getMonth() + 1 < bm || now.getMonth() + 1 === bm && now.getDate() < bd ? 1 : 0);
   const line = (t, p) => `${testName(t)}: ${fmtV(p)} ${num(p) ? unit(t) : ''} (${tr('ref').toLowerCase()} ${refStr(p)}), ${fmtD(p.d)}`.replace(/ +/g, ' ');
   out.push(`${tr('dPatient')}: ${P.name[L]}, ${P.sex[L]}, ${tr('years', age)}, ${tr('born')} ${new Date(P.born + 'T00:00:00').toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-GB')}, ${tr('blood')} ${P.blood}.`);
-  out.push(`${P.body[L][0].toUpperCase()}${P.body[L].slice(1)}.`, `${tr('dDisability')}: ${P.disability[L]}.`, '');
+  out.push(`${P.body[L][0].toUpperCase()}${P.body[L].slice(1)}.`, ...(P.disability ? [`${tr('dDisability')}: ${P.disability[L]}.`] : []), '');
   out.push(`${tr('dDiagnoses')}:`, ...P.diagnoses.map((d, i) => `${i + 1}. ${d[L]}`), '');
   out.push(`${tr('dTherapy')}: ${P.therapy.map(x => x[L]).join(' ')}`);
   out.push(`${tr('dIntolerance')}: ${P.intolerance[L]}.`, `${tr('dHabits')}: ${P.habits[L]}.`, '');
