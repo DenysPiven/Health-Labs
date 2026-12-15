@@ -161,6 +161,13 @@ td:first-child{font-family:var(--body)}
 .old{color:var(--acc)}
 tr.ev td{color:var(--acc);font-family:var(--body)}
 .doc{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px;font:14px/1.55 var(--body);margin:0 0 14px;user-select:text}
+.vac{padding:14px 2px;border-bottom:1px solid var(--line)}
+.vac .vh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.vac .vh b{font-weight:600}
+.vs{flex:none;font-size:12px;border:1px solid currentColor;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.vs.due{color:var(--hi)} .vs.soon,.vs.none,.vs.part{color:var(--acc)} .vs.ok,.vs.done{color:var(--ok)} .vs.opt{color:var(--dim)}
+.vac .vm{color:var(--mute);font-size:13px;margin-top:4px}
+.vac .vw{color:var(--dim);font-size:13px;margin-top:2px}
 .pick{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .pick label{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:12px;flex:1;min-width:150px}
 .pick select{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;font:inherit;font-size:16px}
@@ -188,7 +195,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 <div id="app" hidden>
   <div class="wrap">
     <header><h1 data-t="title">Аналізи</h1><div class="meta" id="meta"></div></header>
-    <nav class="nav"><button type="button" class="chip" data-go="profile" data-t="doctor"></button><button type="button" class="chip" data-go="compare" data-t="compare"></button></nav>
+    <nav class="nav"><button type="button" class="chip" data-go="profile" data-t="doctor"></button><button type="button" class="chip" data-go="vaccines" data-t="vacc"></button><button type="button" class="chip" data-go="compare" data-t="compare"></button></nav>
     <div class="tools">
       <input class="search" id="q" data-ph="search" type="search">
       <div class="chips" id="chips"></div>
@@ -215,6 +222,10 @@ const STRINGS = {
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати',
+    vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
+    vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'актуально', vDone: 'зроблено', vNone: 'немає записів', vPart: 'зроблено {n}', vOpt: 'за бажанням',
+    vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
+    vWhere: 'Де шукати старі записи: дитячі щеплення — у карті профілактичних щеплень (форма 063/о) в амбулаторії, де ти спостерігався в дитинстві; нові — в електронній системі охорони здоров’я (наприклад, застосунок Helsi), якщо клініка їх туди внесла.',
     doctorNote: 'Діагнози й ліки взято з висновків лікарів, аналізи підставляються автоматично.',
     dPatient: 'Пацієнт', years: ['{n} рік', '{n} роки', '{n} років'], born: 'дата народження', blood: 'група крові', dDisability: 'Інвалідність', dHabits: 'Шкідливі звички', dDiagnoses: 'Діагнози', dTherapy: 'Постійна терапія', dIntolerance: 'Непереносимість ліків',
     dOut: 'Поза нормою, останні результати за 2 роки', dTrend: 'Змінюється кілька аналізів поспіль', dNone: 'немає', dDate: 'Станом на',
@@ -233,6 +244,10 @@ const STRINGS = {
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates',
+    vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
+    vDue: 'due', vSoon: 'soon', vOk: 'up to date', vDone: 'done', vNone: 'no records', vPart: '{n} done', vOpt: 'optional',
+    vSeason: 'this season', vOptional: 'Optional or if indicated',
+    vWhere: 'Where to find old records: childhood vaccines are in the vaccination card (form 063/o) at the clinic you were registered with as a child; newer ones may be in the national e-health system (e.g. the Helsi app) if the clinic entered them.',
     doctorNote: 'Diagnoses and drugs come from doctors’ conclusions; lab results are filled in automatically.',
     dPatient: 'Patient', years: ['{n} year old', '{n} years old'], born: 'born', blood: 'blood group', dDisability: 'Disability', dHabits: 'Harmful habits', dDiagnoses: 'Diagnoses', dTherapy: 'Regular therapy', dIntolerance: 'Drug intolerance',
     dOut: 'Out of range, latest results from the last 2 years', dTrend: 'Changing over several tests in a row', dNone: 'none', dDate: 'As of',
@@ -462,6 +477,7 @@ function route() {
   const k = decodeURIComponent(location.hash.slice(1)), t = DATA.tests.find(t => t.key === k);
   if (k === 'profile') return openDoctor();
   if (k === 'compare') return openCompare();
+  if (k === 'vaccines') return openVaccines();
   if (!t) { $('#detail').classList.remove('open'); document.body.style.overflow = ''; return; }
   openDetail(t);
 }
@@ -596,6 +612,44 @@ function openDoctor() {
   const text = doctorText();
   $('#dw').innerHTML = `${top2(tr('doctor'))}<p class="dsub">${tr('doctorNote')}</p>
     <div class="doc" id="doc">${escHtml(text)}</div>`;
+  showDetail();
+}
+
+// Status of one vaccine from its schedule rule and the recorded shots.
+function vaccineState(v, shots) {
+  const last = shots.at(-1)?.d, now = new Date();
+  if (v.rule === 'season') {
+    const start = `${now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1}-09-01`;
+    return last && last >= start ? { st: 'ok', next: '' } : { st: last ? 'due' : 'none', next: tr('vSeason') };
+  }
+  if (v.rule === 'years') {
+    if (!last) return { st: v.optional ? 'opt' : 'none', next: '' };
+    const n = new Date(last + 'T00:00:00'); n.setFullYear(n.getFullYear() + v.years);
+    const days = (n - now) / DAY, next = n.toISOString().slice(0, 10);
+    return { st: days < 0 ? 'due' : days < 90 ? 'soon' : 'ok', next: fmtD(next) };
+  }
+  const k = shots.length;
+  return { st: k >= v.doses ? 'done' : k ? 'part' : v.optional ? 'opt' : 'none', next: '', k };
+}
+
+function openVaccines() {
+  const P = DATA.profile, shots = [...(P.shots || [])].sort((a, b) => a.d.localeCompare(b.d));
+  const label = { due: 'vDue', soon: 'vSoon', ok: 'vOk', done: 'vDone', none: 'vNone', part: 'vPart', opt: 'vOpt' };
+  const card = v => {
+    const mine = shots.filter(x => x.key === v.key), s = vaccineState(v, mine);
+    const meta = [mine.length ? `${tr('vLast')}: ${fmtD(mine.at(-1).d)}` : '', `${tr('vFreq')}: ${v['freq_' + lang]}`, s.next ? `${tr('vNext')}: ${s.next}` : ''].filter(Boolean).join(' · ');
+    return `<div class="vac"><div class="vh"><b>${v[lang]}</b><span class="vs ${s.st}">${tr(label[s.st], s.k)}</span></div>
+      <div class="vm">${meta}</div><div class="vw">${v['why_' + lang]}</div></div>`;
+  };
+  const main = P.vaccines.filter(v => !v.optional), extra = P.vaccines.filter(v => v.optional);
+  const rows = [...shots].reverse().map(x => { const v = P.vaccines.find(v => v.key === x.key);
+    return `<tr><td>${fmtD(x.d)}</td><td class="txt">${v ? v[lang] : ''}<small class="lab">${escHtml(lang === 'en' && x.name_en || x.name)}</small></td><td class="txt">${escHtml(x.place || '')}</td></tr>`; }).join('');
+  $('#dw').innerHTML = `${top2(tr('vacc'))}
+    ${main.map(card).join('')}
+    <div class="grp">${tr('vOptional')}</div>${extra.map(card).join('')}
+    <div class="grp">${tr('vHistory')}</div>
+    <table><thead><tr><th>${tr('date')}</th><th>${tr('vName')}</th><th>${tr('vPlace')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note txt">${tr('vWhere')}</p>`;
   showDetail();
 }
 
