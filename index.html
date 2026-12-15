@@ -155,7 +155,8 @@ td:first-child{font-family:var(--body)}
 .nw{white-space:nowrap}
 .lab{color:var(--dim);font-size:11px;display:block}
 .txt{color:var(--mute);font-family:var(--body)}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 10px}
+.nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-8px 0 10px}
+.nav::-webkit-scrollbar{display:none}
 .nav .chip{color:var(--ink)}
 .tr{color:var(--acc);margin-right:6px;font-family:var(--body)}
 .old{color:var(--acc)}
@@ -195,7 +196,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 <div id="app" hidden>
   <div class="wrap">
     <header><h1 data-t="title">Аналізи</h1><div class="meta" id="meta"></div></header>
-    <nav class="nav"><button type="button" class="chip" data-go="profile" data-t="doctor"></button><button type="button" class="chip" data-go="vaccines" data-t="vacc"></button><button type="button" class="chip" data-go="compare" data-t="compare"></button></nav>
+    <nav class="nav"><button type="button" class="chip" data-go="profile" data-t="doctor"></button><button type="button" class="chip" data-go="surgeries" data-t="surg"></button><button type="button" class="chip" data-go="vaccines" data-t="vacc"></button><button type="button" class="chip" data-go="compare" data-t="compare"></button></nav>
     <div class="tools">
       <input class="search" id="q" data-ph="search" type="search">
       <div class="chips" id="chips"></div>
@@ -221,7 +222,8 @@ const STRINGS = {
     band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
-    doctor: 'Профіль', compare: 'Порівняти дати',
+    doctor: 'Профіль', compare: 'Порівняти',
+    surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
     vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
@@ -243,7 +245,8 @@ const STRINGS = {
     band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
-    doctor: 'Profile', compare: 'Compare dates',
+    doctor: 'Profile', compare: 'Compare',
+    surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
     vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
@@ -478,6 +481,7 @@ function route() {
   if (k === 'profile') return openDoctor();
   if (k === 'compare') return openCompare();
   if (k === 'vaccines') return openVaccines();
+  if (k === 'surgeries') return openSurgeries();
   if (!t) { $('#detail').classList.remove('open'); document.body.style.overflow = ''; return; }
   openDetail(t);
 }
@@ -650,6 +654,17 @@ function openVaccines() {
     <div class="grp">${tr('vHistory')}</div>
     <table><thead><tr><th>${tr('date')}</th><th>${tr('vName')}</th><th>${tr('vPlace')}</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="note txt">${tr('vWhere')}</p>`;
+  showDetail();
+}
+
+function openSurgeries() {
+  const P = DATA.profile, born = new Date(P.born + 'T00:00:00');
+  const age = d => { const x = new Date(d + 'T00:00:00'); let m = (x.getFullYear() - born.getFullYear()) * 12 + x.getMonth() - born.getMonth() - (x.getDate() < born.getDate() ? 1 : 0);
+    return m < 24 ? `${m} ${tr('sMonths')}` : `${Math.floor(m / 12)} ${tr('sYears')}`; };
+  const card = o => `<div class="vac"><div class="vh"><b>${o[lang]}</b></div>
+    <div class="vm">${fmtD(o.d)} · ${tr('sAge')} ${age(o.d)}</div>
+    <div class="vw">${o['why_' + lang]}</div><div class="vw">${escHtml(o.place)}</div></div>`;
+  $('#dw').innerHTML = `${top2(tr('surg'))}${[...(P.surgeries || [])].sort((a, b) => a.d.localeCompare(b.d)).map(card).join('')}`;
   showDetail();
 }
 
