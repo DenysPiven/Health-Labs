@@ -664,7 +664,7 @@ function openSurgeries() {
   const card = o => `<div class="vac"><div class="vh"><b>${o[lang]}</b></div>
     <div class="vm">${fmtD(o.d)} · ${tr('sAge')} ${age(o.d)}</div>
     <div class="vw">${o['why_' + lang]}</div><div class="vw">${escHtml(o.place)}</div></div>`;
-  $('#dw').innerHTML = `${top2(tr('surg'))}${[...(P.surgeries || [])].sort((a, b) => a.d.localeCompare(b.d)).map(card).join('')}`;
+  $('#dw').innerHTML = `${top2(tr('surg'))}${[...(P.surgeries || [])].sort((a, b) => b.d.localeCompare(a.d)).map(card).join('')}`;
   showDetail();
 }
 
