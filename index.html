@@ -91,7 +91,9 @@ header .meta{color:var(--mute);font-size:13px;text-align:right}
 #top{position:absolute;top:var(--st);left:0;right:0;z-index:6;max-width:980px;margin:0 auto;padding:6px max(10px,var(--sr)) 6px max(10px,var(--sl));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 .mark{display:block}
 #top .mark{margin-left:8px}
-#top:has(+#lock) .mark{visibility:hidden}
+#top.app .home{pointer-events:auto;border-radius:10px}
+.home:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+#top:has(+#lock) .home{visibility:hidden}
 #lock .mark{margin:0 0 20px}
 .switches{display:flex;flex:none;pointer-events:auto}
 .sw{height:44px;padding:0 6px;border:0;background:none;cursor:pointer}
@@ -196,7 +198,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 </style>
 </head>
 <body>
-<div id="top"><img class="mark" src="logo.svg" alt="" width="36" height="36"><nav class="tabs" id="tabs" hidden><button type="button" data-go="" data-t="tLabs"></button><button type="button" data-go="profile" data-t="doctor"></button><button type="button" data-go="surgeries" data-t="surg"></button><button type="button" data-go="vaccines" data-t="vacc"></button></nav><a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a><div id="sw"></div></div>
+<div id="top"><a class="home" href="#" data-t-label="tLabs"><img class="mark" src="logo.svg" alt="" width="36" height="36"></a><nav class="tabs" id="tabs" hidden><button type="button" data-go="" data-t="tLabs"></button><button type="button" data-go="profile" data-t="doctor"></button><button type="button" data-go="surgeries" data-t="surg"></button><button type="button" data-go="vaccines" data-t="vacc"></button></nav><a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a><div id="sw"></div></div>
 <div id="lock">
   <form id="lf" autocomplete="off">
     <img class="mark" src="logo.svg" alt="" width="72" height="72">
@@ -332,6 +334,7 @@ function renderChrome() {
   document.title = tr('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = tr(el.dataset.ph); });
+  document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.tLabel)));
   $('#sw').innerHTML = switches();
   applyTheme(root.dataset.theme);
   if ($('#err')) $('#err').textContent = errKey && tr(errKey);
@@ -448,6 +451,7 @@ function start(data) {
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.g === g)); renderList(); };
   $('#q').oninput = e => { query = e.target.value.trim().toLowerCase(); renderList(); };
   $('#top').classList.add('app'); $('#tabs').hidden = false;
+  $('#top .home').onclick = e => { e.preventDefault(); if (location.hash.length > 1) location.hash = ''; else window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('#tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go; };
   window.addEventListener('hashchange', route); route();
 }
