@@ -189,14 +189,14 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 .cmp th:not(:first-child){text-align:right}
 .cmp .grp td{font:600 11px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--dim);padding-top:18px;cursor:auto}
 .fade{animation:fade .35s ease both}
-.owner{display:inline-block;margin-top:28px;padding:10px 0;font-size:12px;color:var(--dim);text-decoration:none}
-.owner:hover{color:var(--mute);text-decoration:underline}
-#app .owner{display:block;text-align:center;margin:24px 0 calc(8px + var(--sb))}
+.owner{margin-left:auto;pointer-events:auto;display:flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px;color:var(--mute);text-decoration:none;white-space:nowrap}
+.owner:hover{color:var(--ink)}
+.owner:focus-visible{outline:2px solid var(--ok);outline-offset:-4px;border-radius:6px}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div id="top"><img class="mark" src="logo.svg" alt="" width="36" height="36"><nav class="tabs" id="tabs" hidden><button type="button" data-go="" data-t="tLabs"></button><button type="button" data-go="profile" data-t="doctor"></button><button type="button" data-go="surgeries" data-t="surg"></button><button type="button" data-go="vaccines" data-t="vacc"></button></nav><div id="sw"></div></div>
+<div id="top"><img class="mark" src="logo.svg" alt="" width="36" height="36"><nav class="tabs" id="tabs" hidden><button type="button" data-go="" data-t="tLabs"></button><button type="button" data-go="profile" data-t="doctor"></button><button type="button" data-go="surgeries" data-t="surg"></button><button type="button" data-go="vaccines" data-t="vacc"></button></nav><a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a><div id="sw"></div></div>
 <div id="lock">
   <form id="lf" autocomplete="off">
     <img class="mark" src="logo.svg" alt="" width="72" height="72">
@@ -205,7 +205,6 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
     <div class="field"><input id="pw" type="password" data-ph="password" autocomplete="current-password"><button class="btn" data-t="open"></button></div>
     <label class="chk"><input type="checkbox" id="rem" checked> <span data-t="remember"></span></label>
     <div class="err" id="err"></div>
-    <a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a>
   </form>
 </div>
 <div id="app" hidden>
@@ -219,7 +218,6 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
     <div id="list"></div>
     </section>
     <section id="page" hidden></section>
-    <a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a>
   </div>
 </div>
 <div id="detail"><div class="wrap" id="dw"></div></div>
@@ -241,7 +239,7 @@ const STRINGS = {
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати', cmpLink: 'Порівняти дати →',
-    tLabs: 'Аналізи', owner: 'Зв’язатися з власником', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
+    tLabs: 'Аналізи', owner: 'Контакти', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
     vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
@@ -264,7 +262,7 @@ const STRINGS = {
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates', cmpLink: 'Compare dates →',
-    tLabs: 'Lab tests', owner: 'Contact the owner', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
+    tLabs: 'Lab tests', owner: 'Contacts', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
     vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
