@@ -195,7 +195,7 @@ const STRINGS = {
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати',
     doctorNote: 'Діагнози й ліки взято з висновків лікарів, аналізи підставляються автоматично.',
-    dPatient: 'Пацієнт', years: ['{n} рік', '{n} роки', '{n} років'], born: 'дата народження', blood: 'група крові', dDiagnoses: 'Діагнози', dTherapy: 'Постійна терапія', dIntolerance: 'Непереносимість ліків',
+    dPatient: 'Пацієнт', years: ['{n} рік', '{n} роки', '{n} років'], born: 'дата народження', blood: 'група крові', dDisability: 'Інвалідність', dHabits: 'Шкідливі звички', dDiagnoses: 'Діагнози', dTherapy: 'Постійна терапія', dIntolerance: 'Непереносимість ліків',
     dOut: 'Поза нормою, останні результати за 2 роки', dTrend: 'Змінюється кілька аналізів поспіль', dNone: 'немає', dDate: 'Станом на',
     trend: 'Тренд', up: 'росте', down: 'знижується',
     agoNew: 'цього місяця', agoM: '{n} міс. тому', agoY: ['{n} рік тому', '{n} роки тому', '{n} років тому'],
@@ -213,7 +213,7 @@ const STRINGS = {
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates',
     doctorNote: 'Diagnoses and drugs come from doctors’ conclusions; lab results are filled in automatically.',
-    dPatient: 'Patient', years: ['{n} year old', '{n} years old'], born: 'born', blood: 'blood group', dDiagnoses: 'Diagnoses', dTherapy: 'Regular therapy', dIntolerance: 'Drug intolerance',
+    dPatient: 'Patient', years: ['{n} year old', '{n} years old'], born: 'born', blood: 'blood group', dDisability: 'Disability', dHabits: 'Harmful habits', dDiagnoses: 'Diagnoses', dTherapy: 'Regular therapy', dIntolerance: 'Drug intolerance',
     dOut: 'Out of range, latest results from the last 2 years', dTrend: 'Changing over several tests in a row', dNone: 'none', dDate: 'As of',
     trend: 'Trend', up: 'rising', down: 'falling',
     agoNew: 'this month', agoM: '{n} mo ago', agoY: ['{n} year ago', '{n} years ago'],
@@ -554,10 +554,11 @@ function doctorText() {
   const [by, bm, bd] = P.born.split('-').map(Number), now = new Date();
   const age = now.getFullYear() - by - (now.getMonth() + 1 < bm || now.getMonth() + 1 === bm && now.getDate() < bd ? 1 : 0);
   const line = (t, p) => `${testName(t)}: ${fmtV(p)} ${num(p) ? unit(t) : ''} (${tr('ref').toLowerCase()} ${refStr(p)}), ${fmtD(p.d)}`.replace(/ +/g, ' ');
-  out.push(`${tr('dPatient')}: ${P.name[L]}, ${P.sex[L]}, ${tr('years', age)}, ${tr('born')} ${new Date(P.born + 'T00:00:00').toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-GB')}, ${tr('blood')} ${P.blood}.`, '');
+  out.push(`${tr('dPatient')}: ${P.name[L]}, ${P.sex[L]}, ${tr('years', age)}, ${tr('born')} ${new Date(P.born + 'T00:00:00').toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-GB')}, ${tr('blood')} ${P.blood}.`);
+  out.push(`${P.body[L][0].toUpperCase()}${P.body[L].slice(1)}.`, `${tr('dDisability')}: ${P.disability[L]}.`, '');
   out.push(`${tr('dDiagnoses')}:`, ...P.diagnoses.map((d, i) => `${i + 1}. ${d[L]}`), '');
   out.push(`${tr('dTherapy')}: ${P.therapy.map(x => x[L]).join(' ')}`);
-  out.push(`${tr('dIntolerance')}: ${P.intolerance[L]}.`, '');
+  out.push(`${tr('dIntolerance')}: ${P.intolerance[L]}.`, `${tr('dHabits')}: ${P.habits[L]}.`, '');
   const tests = DATA.tests.filter(t => !isSize(t));
   const off = tests.filter(t => { const p = t.points.at(-1); return status(p) && months(p.d) < 24; });
   out.push(`${tr('dOut')}:`, ...(off.length ? off.map(t => '- ' + line(t, t.points.at(-1))) : [tr('dNone')]), '');
