@@ -165,7 +165,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 .vac .vh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .vac .vh b{font-weight:600}
 .vs{flex:none;font-size:12px;border:1px solid currentColor;border-radius:6px;padding:2px 7px;white-space:nowrap}
-.vs.due,.vs.none,.vs.part{color:var(--hi)} .vs.soon{color:var(--acc)} .vs.ok,.vs.done{color:var(--ok)} .vs.opt{color:var(--dim)}
+.vs.due,.vs.part{color:var(--hi)} .vs.soon,.vs.none{color:var(--acc)} .vs.ok,.vs.done{color:var(--ok)} .vs.opt{color:var(--dim)}
 .vac .vm{color:var(--mute);font-size:13px;margin-top:4px}
 .vac .vw{color:var(--dim);font-size:13px;margin-top:2px}
 .pick{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
@@ -223,7 +223,7 @@ const STRINGS = {
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
-    vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'потрібно зробити', vPart: 'потрібно зробити', vOpt: 'за бажанням',
+    vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
     vWhere: 'Де шукати старі записи: дитячі щеплення — у карті профілактичних щеплень (форма 063/о) в амбулаторії, де ти спостерігався в дитинстві; нові — в електронній системі охорони здоров’я (наприклад, застосунок Helsi), якщо клініка їх туди внесла.',
     doctorNote: 'Діагнози й ліки взято з висновків лікарів, аналізи підставляються автоматично.',
@@ -245,7 +245,7 @@ const STRINGS = {
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
-    vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'to do', vPart: 'to do', vOpt: 'optional',
+    vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
     vWhere: 'Where to find old records: childhood vaccines are in the vaccination card (form 063/o) at the clinic you were registered with as a child; newer ones may be in the national e-health system (e.g. the Helsi app) if the clinic entered them.',
     doctorNote: 'Diagnoses and drugs come from doctors’ conclusions; lab results are filled in automatically.',
