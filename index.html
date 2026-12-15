@@ -106,7 +106,6 @@ header .meta{color:var(--mute);font-size:13px;text-align:right}
 .sw:focus-visible{outline:2px solid var(--ok);outline-offset:-4px;border-radius:10px}
 @media (prefers-reduced-motion:reduce){.sw b,.sw i{transition:none}}
 .dtop{display:flex;justify-content:space-between;align-items:center;margin-right:-8px}
-#app .wrap{padding-top:calc(52px + env(safe-area-inset-top))}
 
 /* list */
 .grp{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:26px 0 6px}
@@ -155,9 +154,21 @@ td:first-child{font-family:var(--body)}
 .nw{white-space:nowrap}
 .lab{color:var(--dim);font-size:11px;display:block}
 .txt{color:var(--mute);font-family:var(--body)}
-.nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-8px 0 10px}
-.nav::-webkit-scrollbar{display:none}
-.nav .chip{color:var(--ink)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tabs[hidden]{display:none}
+.tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font:500 15px var(--body);padding:10px 10px 8px;min-height:44px;cursor:pointer;transition:color .15s ease,border-color .15s ease}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--ok)}
+.tabs button:focus-visible{outline:2px solid var(--ok);outline-offset:-4px;border-radius:6px}
+#top.app{position:fixed;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);max-width:none;padding-top:calc(6px + var(--st));top:0}
+#top.app>*{max-width:980px}
+@media (max-width:719px){#top.app .tabs{order:3;width:100%;margin:2px -4px 0}}
+@media (min-width:720px){#top.app{padding-left:max(18px,calc((100% - 980px)/2 + 10px));padding-right:max(18px,calc((100% - 980px)/2 + 10px))}#top.app .tabs{flex:1;margin-left:18px}}
+#app .wrap{padding-top:calc(118px + var(--st))}
+@media (min-width:720px){#app .wrap{padding-top:calc(80px + var(--st))}}
+.cmpl{display:inline-block;margin-top:6px;padding:6px 0;color:var(--ok);text-decoration:none;font-size:14px}
+.cmpl:hover{text-decoration:underline}
 .tr{color:var(--acc);margin-right:6px;font-family:var(--body)}
 .old{color:var(--acc)}
 tr.ev td{color:var(--acc);font-family:var(--body)}
@@ -185,7 +196,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 </style>
 </head>
 <body>
-<div id="top"><img class="mark" src="logo.svg" alt="" width="36" height="36"><div id="sw"></div></div>
+<div id="top"><img class="mark" src="logo.svg" alt="" width="36" height="36"><nav class="tabs" id="tabs" hidden><button type="button" data-go="" data-t="tLabs"></button><button type="button" data-go="profile" data-t="doctor"></button><button type="button" data-go="surgeries" data-t="surg"></button><button type="button" data-go="vaccines" data-t="vacc"></button></nav><div id="sw"></div></div>
 <div id="lock">
   <form id="lf" autocomplete="off">
     <img class="mark" src="logo.svg" alt="" width="72" height="72">
@@ -199,13 +210,15 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
 </div>
 <div id="app" hidden>
   <div class="wrap">
-    <header><h1 data-t="title">Аналізи</h1><div class="meta" id="meta"></div></header>
-    <nav class="nav"><button type="button" class="chip" data-go="profile" data-t="doctor"></button><button type="button" class="chip" data-go="surgeries" data-t="surg"></button><button type="button" class="chip" data-go="vaccines" data-t="vacc"></button><button type="button" class="chip" data-go="compare" data-t="compare"></button></nav>
+    <section id="labs">
+    <header><h1 data-t="tLabs">Аналізи</h1><div class="meta"><span id="meta"></span><br><a href="#compare" class="cmpl" data-t="cmpLink"></a></div></header>
     <div class="tools">
       <input class="search" id="q" data-ph="search" type="search">
       <div class="chips" id="chips"></div>
     </div>
     <div id="list"></div>
+    </section>
+    <section id="page" hidden></section>
     <a class="owner" href="https://denyspiven.github.io/Contacts/" target="_blank" rel="noopener" data-t="owner"></a>
   </div>
 </div>
@@ -227,8 +240,8 @@ const STRINGS = {
     band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
-    doctor: 'Профіль', compare: 'Порівняти',
-    owner: 'Зв’язатися з власником', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
+    doctor: 'Профіль', compare: 'Порівняти дати', cmpLink: 'Порівняти дати →',
+    tLabs: 'Аналізи', owner: 'Зв’язатися з власником', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
     vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
@@ -250,8 +263,8 @@ const STRINGS = {
     band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
-    doctor: 'Profile', compare: 'Compare',
-    owner: 'Contact the owner', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
+    doctor: 'Profile', compare: 'Compare dates', cmpLink: 'Compare dates →',
+    tLabs: 'Lab tests', owner: 'Contact the owner', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
     vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
@@ -436,7 +449,8 @@ function start(data) {
   $('#chips').onclick = e => { const g = e.target.dataset.g; if (!g) return; filter = g;
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.g === g)); renderList(); };
   $('#q').oninput = e => { query = e.target.value.trim().toLowerCase(); renderList(); };
-  document.querySelector('.nav').onclick = e => { const g = e.target.closest('[data-go]')?.dataset.go; if (g) location.hash = g; };
+  $('#top').classList.add('app'); $('#tabs').hidden = false;
+  $('#tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go; };
   window.addEventListener('hashchange', route); route();
 }
 
@@ -481,13 +495,23 @@ function spark(t) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.3"/>${dots}</svg>`;
 }
 
+const PAGES = { profile: () => openDoctor(), surgeries: () => openSurgeries(), vaccines: () => openVaccines() };
+let curTab;
+// Tabs (analyses, profile, surgeries, vaccines) swap the main area; tests and compare open on top of analyses.
+function setTab(k) {
+  if (k !== curTab) window.scrollTo(0, 0);
+  curTab = k;
+  $('#labs').hidden = !!k; $('#page').hidden = !k;
+  document.querySelectorAll('#tabs [data-go]').forEach(b => b.dataset.go === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (k) PAGES[k]();
+}
 function route() {
   const k = decodeURIComponent(location.hash.slice(1)), t = DATA.tests.find(t => t.key === k);
-  if (k === 'profile') return openDoctor();
+  const closeDetail = () => { $('#detail').classList.remove('open'); document.body.style.overflow = ''; };
+  if (PAGES[k]) { closeDetail(); return setTab(k); }
+  setTab('');
   if (k === 'compare') return openCompare();
-  if (k === 'vaccines') return openVaccines();
-  if (k === 'surgeries') return openSurgeries();
-  if (!t) { $('#detail').classList.remove('open'); document.body.style.overflow = ''; return; }
+  if (!t) return closeDetail();
   openDetail(t);
 }
 
@@ -619,9 +643,8 @@ function doctorText() {
 
 function openDoctor() {
   const text = doctorText();
-  $('#dw').innerHTML = `${top2(tr('doctor'))}<p class="dsub">${tr('doctorNote')}</p>
+  $('#page').innerHTML = `<div class="dh">${tr('doctor')}</div><p class="dsub">${tr('doctorNote')}</p>
     <div class="doc" id="doc">${escHtml(text)}</div>`;
-  showDetail();
 }
 
 // Status of one vaccine from its schedule rule and the recorded shots.
@@ -653,13 +676,12 @@ function openVaccines() {
   const main = P.vaccines.filter(v => !v.optional), extra = P.vaccines.filter(v => v.optional);
   const rows = [...shots].reverse().map(x => { const v = P.vaccines.find(v => v.key === x.key);
     return `<tr><td>${fmtD(x.d)}</td><td class="txt">${v ? v[lang] : ''}<small class="lab">${escHtml(lang === 'en' && x.name_en || x.name)}</small></td><td class="txt">${escHtml(x.place || '')}</td></tr>`; }).join('');
-  $('#dw').innerHTML = `${top2(tr('vacc'))}
+  $('#page').innerHTML = `<div class="dh">${tr('vacc')}</div>
     ${main.map(card).join('')}
     <div class="grp">${tr('vOptional')}</div>${extra.map(card).join('')}
     <div class="grp">${tr('vHistory')}</div>
     <table><thead><tr><th>${tr('date')}</th><th>${tr('vName')}</th><th>${tr('vPlace')}</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="note txt">${tr('vWhere')}</p>`;
-  showDetail();
 }
 
 function openSurgeries() {
@@ -669,8 +691,7 @@ function openSurgeries() {
   const card = o => `<div class="vac"><div class="vh"><b>${o[lang]}</b></div>
     <div class="vm">${fmtD(o.d)} · ${tr('sAge')} ${age(o.d)}</div>
     <div class="vw">${o['why_' + lang]}</div><div class="vw">${escHtml(o.place)}</div></div>`;
-  $('#dw').innerHTML = `${top2(tr('surg'))}${[...(P.surgeries || [])].sort((a, b) => b.d.localeCompare(a.d)).map(card).join('')}`;
-  showDetail();
+  $('#page').innerHTML = `<div class="dh">${tr('surg')}</div>${[...(P.surgeries || [])].sort((a, b) => b.d.localeCompare(a.d)).map(card).join('')}`;
 }
 
 let cmpA, cmpB;
