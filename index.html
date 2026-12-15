@@ -177,7 +177,7 @@ const STRINGS = {
     info: 'Що показує цей аналіз', infoNote: 'Загальна довідка, не діагноз.',
     band: 'норма на момент аналізу', above: 'вище норми', below: 'нижче норми', date: 'Дата', value: 'Результат',
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
-    verdict: 'Висновок лікаря', sizesNote: 'Різні лікарі й апарати міряють по-різному, тому різниця в кілька міліметрів ще не означає зміни.',
+    verdict: 'Висновок лікаря', today: 'сьогодні', sizesNote: 'Різні лікарі й апарати міряють по-різному, тому різниця в кілька міліметрів ще не означає зміни.',
     groups: { All: 'Усі', 'Out of range': 'Поза нормою', Ultrasound: 'УЗД', Thyroid: 'Щитоподібна', CBC: 'Загальний аналіз крові', Liver: 'Печінка', Kidney: 'Нирки', Lipids: 'Ліпіди', Metabolic: 'Обмін речовин', Iron: 'Залізо', Vitamins: 'Вітаміни', 'Bone/Calcium': 'Кальцій, кістки', Inflammation: 'Запалення', Muscle: 'М’язи', Pancreas: 'Підшлункова', Coagulation: 'Згортання', Hormones: 'Гормони', Infections: 'Інфекції', Allergy: 'Алергія', Genetics: 'Генетика', Urine: 'Сеча', Stool: 'Кал', Other: 'Інше' },
   },
   en: {
@@ -188,7 +188,7 @@ const STRINGS = {
     info: 'What this test shows', infoNote: 'General information, not a diagnosis.',
     band: 'reference range at the time', above: 'above', below: 'below', date: 'Date', value: 'Result',
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
-    verdict: 'Doctor’s verdict', sizesNote: 'Doctors and machines measure differently, so a difference of a few millimetres does not mean a change.',
+    verdict: 'Doctor’s verdict', today: 'today', sizesNote: 'Doctors and machines measure differently, so a difference of a few millimetres does not mean a change.',
     groups: { CBC: 'Blood count', 'Bone/Calcium': 'Bone, calcium' },
   },
 };
@@ -405,8 +405,10 @@ function chart(el, t) {
   const W = Math.max(320, el.clientWidth), H = Math.round(Math.min(380, Math.max(240, W * .5)));
   const m = { l: 44, r: 14, t: 14, b: 28 };
   const ps = t.points.filter(num), xs = ps.map(p => +new Date(p.d));
-  let x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const padX = Math.max((x1 - x0) * .04, 20 * 864e5); x0 -= padX; x1 += padX;
+  // The x-axis runs to today, so the gap since the last test is visible.
+  const now = Date.now();
+  let x0 = Math.min(...xs), x1 = Math.max(now, ...xs);
+  const padX = Math.max((x1 - x0) * .03, 15 * 864e5); x0 -= padX; x1 += padX * .5;
   const vals = ps.flatMap(p => [p.v, p.lo, p.hi]).filter(v => v != null);
   let y0 = Math.min(...vals), y1 = Math.max(...vals);
   const padY = (y1 - y0) * .12 || Math.abs(y1) * .1 || 1; y0 -= padY; y1 += padY;
@@ -436,6 +438,9 @@ function chart(el, t) {
     grid += `<line x1="${X(x)}" x2="${X(x)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/>
       <text x="${X(x) + 4}" y="${H - 10}" fill="var(--dim)" font-size="11" font-family="IBM Plex Mono">${y}</text>`;
   }
+
+  grid += `<line x1="${X(now)}" x2="${X(now)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/>
+    <text x="${X(now) - 4}" y="${m.t + 10}" text-anchor="end" fill="var(--mute)" font-size="11" font-family="IBM Plex Mono">${tr('today')}</text>`;
 
   const path = ps.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
   const len = 4000;
