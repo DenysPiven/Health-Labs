@@ -619,7 +619,7 @@ function chart(el, t) {
     line += words.length;
   }
   grid += `<line x1="${X(now)}" x2="${X(now)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/>
-    <text x="${X(now) - 4}" y="${m.t + 10}" text-anchor="end" fill="var(--mute)" font-size="11" font-family="IBM Plex Mono">${tr('today')}</text>`;
+    <text x="${X(now) - 4}" y="${X(now) - 60 < labEnd ? H - m.b - 6 : m.t + 10}" text-anchor="end" fill="var(--mute)" font-size="11" font-family="IBM Plex Mono">${tr('today')}</text>`;
 
   const path = ps.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
   const len = 4000;
@@ -686,11 +686,11 @@ function vaccineState(v, shots) {
   if (v.rule === 'years') {
     if (!last) return { st: v.optional ? 'opt' : 'none', next: '' };
     const n = new Date(last + 'T00:00:00'); n.setFullYear(n.getFullYear() + v.years);
-    const days = (n - now) / DAY, next = n.toISOString().slice(0, 10);
+    const days = (n - now) / DAY, next = n.toLocaleDateString('sv');
     return { st: days < 0 ? 'due' : days < 90 ? 'soon' : 'ok', next: fmtD(next) };
   }
-  const k = shots.length;
-  return { st: k >= v.doses ? 'done' : k ? 'part' : v.optional ? 'opt' : 'none', next: '', k };
+  const k = v.given ?? shots.length; // 'given' counts full doses when shots cover only parts of the vaccine
+  return { st: k >= v.doses ? 'done' : k ? 'part' : v.given === 0 ? 'due' : v.optional ? 'opt' : 'none', next: '', k };
 }
 
 function openVaccines() {
@@ -710,7 +710,7 @@ function openVaccines() {
     <div class="grp">${tr('vOptional')}</div>${extra.map(card).join('')}
     <div class="grp">${tr('vHistory')}</div>
     <table><thead><tr><th>${tr('date')}</th><th>${tr('vName')}</th><th>${tr('vPlace')}</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="note txt">${tr('vWhere')}</p>`;
+    <p class="note txt">${P.vacc_note ? P.vacc_note[lang === 'en' ? 1 : 0] : tr('vWhere')}</p>`;
 }
 
 function openSurgeries() {
