@@ -63,6 +63,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--st);bac
 .btn{background:var(--ok);color:var(--onok);border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;min-height:48px}
 .demob{display:block;margin-top:22px;padding:10px 0;min-height:44px;background:none;border:0;color:var(--ok);font:500 15px var(--body);cursor:pointer}
 .demob:hover{text-decoration:underline}
+.more{display:inline-block;padding:12px 0;color:var(--mute);font-size:14px;text-underline-offset:3px}
+.more:hover{color:var(--ink)}
 .demotag{pointer-events:none;align-self:center;margin-left:10px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border:1px solid currentColor;border-radius:6px;padding:3px 6px}
 .blur{filter:blur(5px);user-select:none}
 .demonote{margin:0;width:100%;order:4;padding:6px 8px;font-size:12px;color:var(--acc);text-align:center}
@@ -217,6 +219,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
     <label class="chk"><input type="checkbox" id="rem" checked> <span data-t="remember"></span></label>
     <div class="err" id="err"></div>
     <button type="button" class="demob" id="demo" data-t="demo"></button>
+    <a class="more" href="https://denyspiven.github.io/Side-Projects/" data-t="more"></a>
   </form>
 </div>
 <div id="app" hidden>
@@ -230,6 +233,7 @@ tr.ev td{color:var(--acc);font-family:var(--body)}
     <div id="list"></div>
     </section>
     <section id="page" hidden></section>
+    <a class="more" href="https://denyspiven.github.io/Side-Projects/" data-t="more"></a>
   </div>
 </div>
 <div id="detail"><div class="wrap" id="dw"></div></div>
@@ -251,7 +255,7 @@ const STRINGS = {
     labsNote: 'Різні лабораторії мають різні методи й норми, тому невелика різниця між ними ще не означає зміни.',
     verdict: 'Висновок лікаря', today: 'сьогодні',
     doctor: 'Профіль', compare: 'Порівняти дати', cmpLink: 'Порівняти дати →',
-    logout: 'Вийти', demo: 'Подивитись демо →', demoTag: 'приклад', demoNote: 'Це приклад, а не справжня людина: усі дані вигадані.', tLabs: 'Аналізи', owner: 'Контакти', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
+    more: 'Інші проєкти', logout: 'Вийти', demo: 'Подивитись демо →', demoTag: 'приклад', demoNote: 'Це приклад, а не справжня людина: усі дані вигадані.', tLabs: 'Аналізи', owner: 'Контакти', surg: 'Операції', sAge: 'вік', sYears: 'р.', sMonths: 'міс.',
     vacc: 'Щеплення', vLast: 'Остання', vFreq: 'Як часто', vNext: 'Наступна', vHistory: 'Історія щеплень', vPlace: 'Де', vName: 'Вакцина',
     vDue: 'потрібно зробити', vSoon: 'скоро', vOk: 'зроблено', vDone: 'зроблено', vNone: 'немає даних', vPart: 'потрібно зробити', vOpt: 'за бажанням',
     vSeason: 'цього сезону', vOptional: 'За бажанням або за показаннями',
@@ -274,7 +278,7 @@ const STRINGS = {
     labsNote: 'Labs use different methods and ranges, so a small difference between them does not mean a change.',
     verdict: 'Doctor’s verdict', today: 'today',
     doctor: 'Profile', compare: 'Compare dates', cmpLink: 'Compare dates →',
-    logout: 'Log out', demo: 'View the demo →', demoTag: 'example', demoNote: 'This is an example, not a real person: all data is made up.', tLabs: 'Lab tests', owner: 'Contacts', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
+    more: 'More projects', logout: 'Log out', demo: 'View the demo →', demoTag: 'example', demoNote: 'This is an example, not a real person: all data is made up.', tLabs: 'Lab tests', owner: 'Contacts', surg: 'Surgeries', sAge: 'age', sYears: 'y', sMonths: 'mo',
     vacc: 'Vaccines', vLast: 'Last', vFreq: 'How often', vNext: 'Next', vHistory: 'Vaccination history', vPlace: 'Where', vName: 'Vaccine',
     vDue: 'to do', vSoon: 'soon', vOk: 'done', vDone: 'done', vNone: 'no data', vPart: 'to do', vOpt: 'optional',
     vSeason: 'this season', vOptional: 'Optional or if indicated',
